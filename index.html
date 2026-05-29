@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Papan Pesan - Seperti WA</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        /* ============ DARK MODE VARIABLES ============ */
+        :root {
+            --bg-color: #e8edf2;
+            --card-bg: #ffffff;
+            --header-bg: #00a884;
+            --header-text: #ffffff;
+            --text-primary: #111b21;
+            --text-secondary: #667781;
+            --border-color: #e9edef;
+            --message-bg-sent: #d9fdd3;
+            --message-bg-received: #ffffff;
+            --message-text: #111b21;
+            --time-text: #667781;
+            --input-bg: #ffffff;
+            --input-border: #e9edef;
+            --avatar-bg: #00a884;
+            --tab-active: #00a884;
+            --tab-inactive: #667781;
+            --btn-primary: #00a884;
+            --btn-primary-hover: #008f6e;
+            --scrollbar-track: #f1f1f1;
+            --scrollbar-thumb: #c1c1c1;
+            --shadow: 0 1px 3px rgba(0,0,0,0.1);
+            --bubble-received: #ffffff;
+            --bubble-sent: #d9fdd3;
+        }
+        
+        body.dark {
+            --bg-color: #0a1014;
+            --card-bg: #1e2a32;
+            --header-bg: #0a1014;
+            --header-text: #e9edef;
+            --text-primary: #e9edef;
+            --text-secondary: #8696a0;
+            --border-color: #2a3942;
+            --message-bg-sent: #005c4b;
+            --message-bg-received: #202c33;
+            --message-text: #e9edef;
+            --time-text: #8696a0;
+            --input-bg: #2a3942;
+            --input-border: #2a3942;
+            --avatar-bg: #00a884;
+            --tab-active: #00a884;
+            --tab-inactive: #8696a0;
+            --btn-primary: #00a884;
+            --btn-primary-hover: #008f6e;
+            --scrollbar-track: #2a3942;
+            --scrollbar-thumb: #3b4a54;
+            --shadow: none;
+            --bubble-received: #202c33;
+            --bubble-sent: #005c4b;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, sans-serif;
+            background: var(--bg-color);
+            min-height: 100vh;
+            transition: all 0.3s ease;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* WhatsApp Style Header */
+        .wa-header {
+            background: var(--header-bg);
+            color: var(--header-text);
+            padding: 15px 20px;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: var(--shadow);
+        }
+        
+        .wa-header h1 {
+            font-size: 1.3em;
+            font-weight: 500;
+            flex: 1;
+        }
+        
+        /* Chat Container */
+        .chat-container {
+            background: var(--card-bg);
+            border-radius: 0 0 15px 15px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+        
+        /* User Info Bar */
+        .user-info-bar {
+            background: var(--card-bg);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--avatar-bg);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .user-name {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .user-status {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        .logout-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+        
+        .logout-btn:hover {
+            background: var(--border-color);
+        }
+        
+        /* Message Input Area */
+        .message-input-area {
+            padding: 15px 20px;
+            background: var(--card-bg);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        
+        .message-input-area textarea {
+            flex: 1;
+            padding: 12px 15px;
+            border: none;
+            border-radius: 20px;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: inherit;
+            resize: none;
+            outline: none;
+            max-height: 100px;
+        }
+        
+        /* Tombol Kirim */
+        .btn-kirim {
+            background: var(--btn-primary);
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            color: white;
+            position: relative;
+        }
+        
+        .btn-kirim:hover:not(:disabled) {
+            background: var(--btn-primary-hover);
+            transform: scale(1.05);
+        }
+        
+        .btn-kirim:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        
+        /* Loading spinner pada tombol kirim */
+        .btn-kirim.loading {
+            background: var(--btn-primary);
+        }
+        
+        .btn-kirim.loading .send-icon {
+            display: none;
+        }
+        
+        .btn-kirim.loading::after {
+            content: '';
+            width: 20px;
+            height: 20px;
+            border: 2px solid white;
+            border-top: 2px solid transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: block;
+        }
+        
+        .send-icon {
+            font-size: 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Messages List - Pesan dari bawah ke atas (scroll ke bawah) */
+        .messages-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: var(--bg-color);
+        }
+        
+        /* Message Bubble */
+        .message-bubble {
+            max-width: 75%;
+            padding: 8px 12px;
+            border-radius: 12px;
+            position: relative;
+            word-wrap: break-word;
+            box-shadow: var(--shadow);
+        }
+        
+        .message-sent {
+            background: var(--bubble-sent);
+            color: var(--message-text);
+            align-self: flex-end;
+            border-radius: 12px 12px 4px 12px;
+        }
+        
+        .message-received {
+            background: var(--bubble-received);
+            color: var(--message-text);
+            align-self: flex-start;
+            border-radius: 12px 12px 12px 4px;
+        }
+        
+        /* Sender Info dalam message received */
+        .message-sender {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .sender-avatar-small {
+            width: 24px;
+            height: 24px;
+            background: var(--avatar-bg);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .sender-name-small {
+            font-weight: 600;
+            font-size: 12px;
+            color: var(--btn-primary);
+        }
+        
+        .sender-id-small {
+            font-size: 10px;
+            color: var(--text-secondary);
+            font-family: monospace;
+        }
+        
+        .message-text {
+            font-size: 14px;
+            line-height: 1.4;
+            margin-bottom: 5px;
+        }
+        
+        .message-time {
+            font-size: 10px;
+            color: var(--time-text);
+            text-align: right;
+            margin-top: 4px;
+        }
+        
+        .delete-btn-message {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 11px;
+            cursor: pointer;
+            margin-top: 4px;
+            text-align: right;
+            padding: 2px 5px;
+            border-radius: 10px;
+        }
+        
+        .delete-btn-message:hover {
+            background: rgba(220,53,69,0.1);
+            color: var(--delete-btn, #dc3545);
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 50px;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state .emoji {
+            font-size: 50px;
+            margin-bottom: 15px;
+        }
+        
+        /* Scrollbar */
+        .messages-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .messages-list::-webkit-scrollbar-track {
+            background: var(--scrollbar-track);
+            border-radius: 10px;
+        }
+        
+        .messages-list::-webkit-scrollbar-thumb {
+            background: var(--scrollbar-thumb);
+            border-radius: 10px;
+        }
+        
+        /* Login Card Style */
+        .login-card {
+            max-width: 500px;
+            margin: auto;
+            background: var(--card-bg);
+            border-radius: 25px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+        
+        .login-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+        }
+        
+        .login-card h1 {
+            color: var(--text-primary);
+            margin-bottom: 10px;
+        }
+        
+        .login-card p {
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+        }
+        
+        .login-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            border-bottom: 2px solid var(--border-color);
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            background: none;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+            color: var(--tab-inactive);
+            transition: all 0.3s;
+        }
+        
+        .tab-btn.active {
+            color: var(--tab-active);
+            border-bottom: 3px solid var(--tab-active);
+            font-weight: 600;
+        }
+        
+        .login-form {
+            display: none;
+        }
+        
+        .login-form.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .login-card input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 16px;
+            margin-bottom: 15px;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            outline: none;
+        }
+        
+        .login-card input:focus {
+            border-color: var(--btn-primary);
+        }
+        
+        .btn-masuk, .btn-daftar {
+            background: var(--btn-primary);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s;
+        }
+        
+        .btn-masuk:hover, .btn-daftar:hover {
+            background: var(--btn-primary-hover);
+        }
+        
+        .show-password {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+        
+        .show-password input {
+            width: auto;
+            margin-bottom: 0;
+        }
+        
+        .password-hint {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-align: left;
+            margin-bottom: 15px;
+        }
+        
+        .info-text {
+            margin-top: 20px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        .error-text {
+            color: #dc3545;
+            font-size: 12px;
+            text-align: left;
+            margin-bottom: 15px;
+        }
+        
+        /* Loading Spinner untuk konten */
+        .loading-spinner {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            margin: 0 auto;
+            border: 3px solid var(--border-color);
+            border-top: 3px solid var(--btn-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .alert {
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        /* Tombol di header */
+        .btn-refresh-header, .dark-mode-header {
+            background: none;
+            border: none;
+            color: var(--header-text);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .btn-refresh-header:hover, .dark-mode-header:hover {
+            background: rgba(255,255,255,0.2);
+        }
+        
+        /* Loading untuk refresh button */
+        .btn-refresh-header.loading {
+            animation: spin 0.8s linear infinite;
+        }
+        
+        .btn-refresh-header.loading::before {
+            content: '🔄';
+            animation: spin 0.8s linear infinite;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="app">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+        </div>
+    </div>
+
+    <script>
+        // ============ DARK MODE ============
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark');
+            const isDark = document.body.classList.contains('dark');
+            localStorage.setItem('darkMode', isDark);
+            const darkModeBtn = document.getElementById('darkModeHeader');
+            if (darkModeBtn) {
+                darkModeBtn.innerHTML = isDark ? '☀️' : '🌙';
+            }
+        }
+        
+        function loadDarkMode() {
+            const savedDarkMode = localStorage.getItem('darkMode');
+            if (savedDarkMode === 'true') {
+                document.body.classList.add('dark');
+                const darkModeBtn = document.getElementById('darkModeHeader');
+                if (darkModeBtn) darkModeBtn.innerHTML = '☀️';
+            } else {
+                const darkModeBtn = document.getElementById('darkModeHeader');
+                if (darkModeBtn) darkModeBtn.innerHTML = '🌙';
+            }
+        }
+        
+        // ============ KONFIGURASI JSONBIN ============
+        const API_KEY = '$2a$10$vxfP6eqXY7HSyrS5lhE3ZOF8M31rk4PkAvGQvIwKY3H8UnTI5.gPC';
+        const BIN_ID = '6a19a53821f9ee59d29a2238';
+        const API_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+        
+        let currentUser = null;
+        
+        // ============ FUNGSI VALIDASI ============
+        function getUsernameError(username) {
+            if (!username) return 'Username harus diisi!';
+            if (username.length < 5) return 'Username minimal 5 karakter!';
+            if (!/^[a-zA-Z0-9]+$/.test(username)) return 'Username hanya boleh huruf dan angka!';
+            return null;
+        }
+        
+        function getPasswordError(password) {
+            if (!password) return 'Password harus diisi!';
+            if (password.length < 8) return 'Password minimal 8 karakter!';
+            if (!/[A-Za-z]/.test(password)) return 'Password harus mengandung huruf!';
+            if (!/[0-9]/.test(password)) return 'Password harus mengandung angka!';
+            return null;
+        }
+        
+        function setKirimButtonLoading(isLoading) {
+            const kirimBtn = document.querySelector('.btn-kirim');
+            if (!kirimBtn) return;
+            
+            if (isLoading) {
+                kirimBtn.disabled = true;
+                kirimBtn.classList.add('loading');
+            } else {
+                kirimBtn.disabled = false;
+                kirimBtn.classList.remove('loading');
+            }
+        }
+        
+        function setRefreshButtonLoading(isLoading) {
+            const refreshBtn = document.querySelector('.btn-refresh-header');
+            if (!refreshBtn) return;
+            
+            if (isLoading) {
+                refreshBtn.disabled = true;
+                refreshBtn.classList.add('loading');
+            } else {
+                refreshBtn.disabled = false;
+                refreshBtn.classList.remove('loading');
+            }
+        }
+        
+        // ============ FUNGSI JSONBIN ============
+        async function ambilSemuaData() {
+            try {
+                const response = await fetch(`${API_URL}/latest`, {
+                    headers: { 'X-Master-Key': API_KEY }
+                });
+                
+                if (!response.ok) {
+                    return { users: [], notes: [] };
+                }
+                
+                const result = await response.json();
+                const data = result.record;
+                
+                return {
+                    users: data.users || [],
+                    notes: data.notes || []
+                };
+            } catch(error) {
+                console.error('Error:', error);
+                return { users: [], notes: [] };
+            }
+        }
+        
+        async function simpanSemuaData(data) {
+            try {
+                const dataToSave = {
+                    users: data.users || [],
+                    notes: data.notes || []
+                };
+                
+                const response = await fetch(API_URL, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Master-Key': API_KEY
+                    },
+                    body: JSON.stringify(dataToSave)
+                });
+                
+                return response.ok;
+            } catch(error) {
+                console.error('Error:', error);
+                return false;
+            }
+        }
+        
+        // ============ FUNGSI LOGIN & REGISTER ============
+        function cekSession() {
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                tampilkanAplikasi();
+            } else {
+                tampilkanLogin();
+            }
+        }
+        
+        async function register() {
+            const namaInput = document.getElementById('registerNama');
+            const passwordInput = document.getElementById('registerPassword');
+            const daftarBtn = document.querySelector('.btn-daftar');
+            
+            const nama = namaInput?.value.trim();
+            const password = passwordInput?.value;
+            
+            const existingError = document.querySelector('.error-text');
+            if (existingError) existingError.remove();
+            
+            const usernameError = getUsernameError(nama);
+            if (usernameError) {
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'error-text';
+                errorDiv.innerHTML = '⚠️ ' + usernameError;
+                namaInput.parentNode.insertBefore(errorDiv, namaInput.nextSibling);
+                return;
+            }
+            
+            const passwordError = getPasswordError(password);
+            if (passwordError) {
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'error-text';
+                errorDiv.innerHTML = '⚠️ ' + passwordError;
+                passwordInput.parentNode.insertBefore(errorDiv, passwordInput.nextSibling);
+                return;
+            }
+            
+            daftarBtn.disabled = true;
+            daftarBtn.textContent = 'Memproses...';
+            namaInput.disabled = true;
+            passwordInput.disabled = true;
+            
+            try {
+                const semuaData = await ambilSemuaData();
+                const userExists = semuaData.users.find(u => u.nama.toLowerCase() === nama.toLowerCase());
+                if (userExists) {
+                    alert('❌ Nama sudah terdaftar!');
+                    return;
+                }
+                
+                const user = {
+                    id: Date.now(),
+                    nama: nama,
+                    password: password,
+                    createdAt: new Date().toLocaleString('id-ID')
+                };
+                
+                semuaData.users.push(user);
+                const berhasil = await simpanSemuaData(semuaData);
+                
+                if (berhasil) {
+                    alert('✅ Pendaftaran berhasil! Silakan login.');
+                    namaInput.value = '';
+                    passwordInput.value = '';
+                    showLoginTab();
+                } else {
+                    alert('❌ Gagal mendaftar!');
+                }
+            } catch(error) {
+                alert('Terjadi kesalahan: ' + error.message);
+            } finally {
+                daftarBtn.disabled = false;
+                daftarBtn.textContent = '📝 Daftar';
+                namaInput.disabled = false;
+                passwordInput.disabled = false;
+            }
+        }
+        
+        async function login() {
+            const namaInput = document.getElementById('loginNama');
+            const passwordInput = document.getElementById('loginPassword');
+            const loginBtn = document.querySelector('.btn-masuk');
+            
+            const nama = namaInput?.value.trim();
+            const password = passwordInput?.value;
+            
+            if (!nama || !password) {
+                alert('Isi username dan password!');
+                return;
+            }
+            
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'Memproses...';
+            namaInput.disabled = true;
+            passwordInput.disabled = true;
+            
+            try {
+                const semuaData = await ambilSemuaData();
+                const user = semuaData.users.find(u => u.nama.toLowerCase() === nama.toLowerCase());
+                
+                if (!user) {
+                    alert('❌ Username tidak ditemukan!');
+                    return;
+                }
+                
+                if (user.password !== password) {
+                    alert('❌ Password salah!');
+                    return;
+                }
+                
+                currentUser = user;
+                const userForStorage = {
+                    id: user.id,
+                    nama: user.nama,
+                    createdAt: user.createdAt
+                };
+                localStorage.setItem('currentUser', JSON.stringify(userForStorage));
+                tampilkanAplikasi();
+            } catch(error) {
+                alert('Terjadi kesalahan: ' + error.message);
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = '🚀 Masuk';
+                namaInput.disabled = false;
+                passwordInput.disabled = false;
+            }
+        }
+        
+        function logout() {
+            if (confirm('Yakin ingin logout?')) {
+                currentUser = null;
+                localStorage.removeItem('currentUser');
+                tampilkanLogin();
+            }
+        }
+        
+        function showLoginTab() {
+            document.getElementById('loginTab')?.classList.add('active');
+            document.getElementById('registerTab')?.classList.remove('active');
+            document.getElementById('loginForm')?.classList.add('active');
+            document.getElementById('registerForm')?.classList.remove('active');
+        }
+        
+        function showRegisterTab() {
+            document.getElementById('registerTab')?.classList.add('active');
+            document.getElementById('loginTab')?.classList.remove('active');
+            document.getElementById('registerForm')?.classList.add('active');
+            document.getElementById('loginForm')?.classList.remove('active');
+        }
+        
+        function togglePassword(inputId) {
+            const input = document.getElementById(inputId);
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+        
+        // ============ FUNGSI CATATAN ============
+        async function kirimPesan() {
+            const pesanInput = document.getElementById('pesan');
+            const pesan = pesanInput?.value.trim();
+            
+            if (!pesan) {
+                alert('✏️ Tulis pesan terlebih dahulu!');
+                return;
+            }
+            
+            setKirimButtonLoading(true);
+            
+            try {
+                const semuaData = await ambilSemuaData();
+                
+                const pesanBaru = {
+                    id: Date.now(),
+                    userId: currentUser.id,
+                    userName: currentUser.nama,
+                    pesan: pesan,
+                    waktu: new Date().toLocaleString('id-ID', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        day: '2-digit',
+                        month: '2-digit'
+                    })
+                };
+                
+                // Tambahkan ke ARRAY (bukan unshift - biar pesan baru di bawah)
+                semuaData.notes.push(pesanBaru);
+                const berhasil = await simpanSemuaData(semuaData);
+                
+                if (berhasil) {
+                    pesanInput.value = '';
+                    pesanInput.style.height = 'auto';
+                    await tampilkanSemuaPesan();
+                    // Scroll ke BAWAH (pesan terbaru)
+                    const messagesList = document.querySelector('.messages-list');
+                    if (messagesList) {
+                        messagesList.scrollTop = messagesList.scrollHeight;
+                    }
+                } else {
+                    alert('❌ Gagal mengirim pesan!');
+                }
+            } catch(error) {
+                alert('Error: ' + error.message);
+            } finally {
+                setKirimButtonLoading(false);
+                pesanInput.focus();
+            }
+        }
+        
+        async function tampilkanSemuaPesan() {
+            const container = document.getElementById('messagesContainer');
+            if (!container) return;
+            
+            setRefreshButtonLoading(true);
+            
+            container.innerHTML = '<div class="loading-spinner"><div class="spinner"></div></div>';
+            
+            try {
+                const semuaData = await ambilSemuaData();
+                const semuaPesan = semuaData.notes || [];
+                
+                if (semuaPesan.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="emoji">💬</div>
+                            <p>Belum ada pesan. Kirim pesan pertama Anda!</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                let html = '';
+                // Urutkan dari yang lama ke baru (biar pesan baru di bawah)
+                for (let pesan of semuaPesan) {
+                    const isOwner = currentUser && pesan.userId === currentUser.id;
+                    const messageClass = isOwner ? 'message-sent' : 'message-received';
+                    
+                    html += `
+                        <div class="message-bubble ${messageClass} fade-in">
+                            ${!isOwner ? `
+                            <div class="message-sender">
+                                <div class="sender-avatar-small">${escapeHtml(pesan.userName.charAt(0).toUpperCase())}</div>
+                                <div>
+                                    <span class="sender-name-small">${escapeHtml(pesan.userName)}</span>
+                                    <span class="sender-id-small"> (ID: ${pesan.userId})</span>
+                                </div>
+                            </div>
+                            ` : ''}
+                            <div class="message-text">${escapeHtml(pesan.pesan)}</div>
+                            <div class="message-time">${pesan.waktu}</div>
+                            ${isOwner ? `<div><button class="delete-btn-message" onclick="hapusPesan(${pesan.id})">🗑️ Hapus</button></div>` : ''}
+                        </div>
+                    `;
+                }
+                
+                const totalSpan = document.getElementById('totalPesan');
+                if (totalSpan) totalSpan.textContent = semuaPesan.length;
+                
+                container.innerHTML = html;
+                
+                // Scroll ke BAWAH (pesan terbaru)
+                const messagesList = document.querySelector('.messages-list');
+                if (messagesList) {
+                    messagesList.scrollTop = messagesList.scrollHeight;
+                }
+            } catch(error) {
+                container.innerHTML = '<div class="alert alert-error">Gagal memuat pesan!</div>';
+            } finally {
+                setRefreshButtonLoading(false);
+            }
+        }
+        
+        async function hapusPesan(id) {
+            if (!confirm('Hapus pesan ini?')) return;
+            
+            try {
+                const semuaData = await ambilSemuaData();
+                semuaData.notes = semuaData.notes.filter(item => item.id !== id);
+                const berhasil = await simpanSemuaData(semuaData);
+                
+                if (berhasil) {
+                    await tampilkanSemuaPesan();
+                } else {
+                    alert('Gagal menghapus!');
+                }
+            } catch(error) {
+                alert('Error: ' + error.message);
+            }
+        }
+        
+        // ============ FUNGSI TAMPILAN ============
+        function tampilkanLogin() {
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                <div class="login-card fade-in">
+                    <div class="login-icon">💬</div>
+                    <h1>Papan Pesan</h1>
+                    <p>Kirim pesan seperti WhatsApp</p>
+                    
+                    <div class="login-tabs">
+                        <button class="tab-btn active" id="loginTab" onclick="showLoginTab()">Login</button>
+                        <button class="tab-btn" id="registerTab" onclick="showRegisterTab()">Daftar</button>
+                    </div>
+                    
+                    <div id="loginForm" class="login-form active">
+                        <input type="text" id="loginNama" placeholder="Username" autocomplete="off">
+                        <input type="password" id="loginPassword" placeholder="Password">
+                        <div class="show-password">
+                            <input type="checkbox" onclick="togglePassword('loginPassword')">
+                            <span>Tampilkan password</span>
+                        </div>
+                        <button class="btn-masuk" onclick="login()">🚀 Masuk</button>
+                    </div>
+                    
+                    <div id="registerForm" class="login-form">
+                        <input type="text" id="registerNama" placeholder="Username (min 5, huruf/angka)" autocomplete="off">
+                        <input type="password" id="registerPassword" placeholder="Password (min 8, huruf+angka)">
+                        <div class="show-password">
+                            <input type="checkbox" onclick="togglePassword('registerPassword')">
+                            <span>Tampilkan password</span>
+                        </div>
+                        <div class="password-hint">🔒 Username min 5 karakter (huruf/angka)<br>🔒 Password min 8 karakter (huruf+angka)</div>
+                        <button class="btn-daftar" onclick="register()">📝 Daftar</button>
+                    </div>
+                    
+                    <div class="info-text">✨ Daftar dulu jika belum punya akun</div>
+                </div>
+            `;
+            
+            // Set dark mode button di header belum ada, jadi load dark mode setelah render
+            loadDarkMode();
+        }
+        
+        function tampilkanAplikasi() {
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                <div class="wa-header">
+                    <h1>💬 Papan Pesan</h1>
+                    <div class="header-actions">
+                        <button class="dark-mode-header" id="darkModeHeader" onclick="toggleDarkMode()">🌙</button>
+                        <button class="btn-refresh-header" onclick="tampilkanSemuaPesan()">🔄</button>
+                    </div>
+                </div>
+                
+                <div class="chat-container">
+                    <div class="user-info-bar">
+                        <div class="user-profile">
+                            <div class="avatar">${escapeHtml(currentUser.nama.charAt(0).toUpperCase())}</div>
+                            <div>
+                                <div class="user-name">${escapeHtml(currentUser.nama)}</div>
+                                <div class="user-status">Online • ID: ${currentUser.id}</div>
+                            </div>
+                        </div>
+                        <button class="logout-btn" onclick="logout()">🚪</button>
+                    </div>
+                    
+                    <div class="messages-list" id="messagesContainer">
+                        <div class="loading-spinner"><div class="spinner"></div></div>
+                    </div>
+                    
+                    <div class="message-input-area">
+                        <textarea id="pesan" rows="1" placeholder="Ketik pesan..."></textarea>
+                        <button class="btn-kirim" onclick="kirimPesan()">
+                            <span class="send-icon">📤</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            // Load dark mode state
+            const isDark = localStorage.getItem('darkMode') === 'true';
+            const darkModeBtn = document.getElementById('darkModeHeader');
+            if (darkModeBtn) {
+                darkModeBtn.innerHTML = isDark ? '☀️' : '🌙';
+            }
+            if (isDark) {
+                document.body.classList.add('dark');
+            } else {
+                document.body.classList.remove('dark');
+            }
+            
+            tampilkanSemuaPesan();
+            
+            // Auto resize textarea
+            const textarea = document.getElementById('pesan');
+            if (textarea) {
+                textarea.addEventListener('input', function() {
+                    this.style.height = 'auto';
+                    this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+                });
+                textarea.focus();
+            }
+        }
+        
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+        
+        // Start aplikasi
+        loadDarkMode();
+        cekSession();
+    </script>
+</body>
+</html>
