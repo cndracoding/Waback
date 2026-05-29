@@ -573,6 +573,26 @@
             animation: spin 0.8s linear infinite;
             display: inline-block;
         }
+
+        /* Auto-refresh indicator */
+        .auto-refresh-indicator {
+            font-size: 11px;
+            background: var(--btn-primary);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            margin-left: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .auto-refresh-indicator:hover {
+            opacity: 0.8;
+        }
+
+        .auto-refresh-indicator.off {
+            background: var(--text-secondary);
+        }
     </style>
 </head>
 <body>
@@ -612,6 +632,144 @@
         const API_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
         
         let currentUser = null;
+        let autoRefreshInterval = null;
+        let isAutoRefreshEnabled = true;
+        
+        // ============ FUNGSI AUTO REFRESH ============
+        function startAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+            
+            if (isAutoRefreshEnabled) {
+                autoRefreshInterval = setInterval(() => {
+                    // Only refresh if user is logged in and not currently loading
+                    if (currentUser && document.getElementById('messagesContainer')) {
+                        // Check if not currently loading
+                        const loadingSpinner = document.querySelector('.loading-spinner');
+                        if (!loadingSpinner) {
+                            refreshMessagesSilent();
+                        }
+                    }
+                }, 5000);
+            }
+        }
+        
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+        }
+        
+        function toggleAutoRefresh() {
+            isAutoRefreshEnabled = !isAutoRefreshEnabled;
+            const indicator = document.getElementById('autoRefreshIndicator');
+            
+            if (isAutoRefreshEnabled) {
+                startAutoRefresh();
+                if (indicator) {
+                    indicator.textContent = '🔄 Auto 5s';
+                    indicator.classList.remove('off');
+                }
+                showNotification('Auto-refresh diaktifkan (setiap 5 detik)', 'success');
+            } else {
+                stopAutoRefresh();
+                if (indicator) {
+                    indicator.textContent = '⏸️ Auto off';
+                    indicator.classList.add('off');
+                }
+                showNotification('Auto-refresh dimatikan', 'info');
+            }
+        }
+        
+        function showNotification(message, type = 'info') {
+            // Create temporary notification
+            const notification = document.createElement('div');
+            notification.textContent = message;
+            notification.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: ${type === 'success' ? '#4caf50' : type === 'error' ? '#f44336' : '#2196f3'};
+                color: white;
+                padding: 10px 20px;
+                border-radius: 8px;
+                font-size: 12px;
+                z-index: 9999;
+                animation: fadeIn 0.3s ease;
+                box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            `;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                setTimeout(() => notification.remove(), 500);
+            }, 2000);
+        }
+        
+        async function refreshMessagesSilent() {
+            try {
+                const semuaData = await ambilSemuaData();
+                const semuaPesan = semuaData.notes || [];
+                updateMessagesDisplay(semuaPesan);
+            } catch(error) {
+                console.error('Silent refresh error:', error);
+            }
+        }
+        
+        function updateMessagesDisplay(semuaPesan) {
+            const container = document.getElementById('messagesContainer');
+            if (!container) return;
+            
+            // Store current scroll position and whether user is at bottom
+            const messagesList = document.querySelector('.messages-list');
+            const wasAtBottom = messagesList ? 
+                messagesList.scrollHeight - messagesList.scrollTop <= messagesList.clientHeight + 50 : true;
+            
+            if (semuaPesan.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="emoji">💬</div>
+                        <p>Belum ada pesan. Kirim pesan pertama Anda!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            for (let pesan of semuaPesan) {
+                const isOwner = currentUser && pesan.userId === currentUser.id;
+                const messageClass = isOwner ? 'message-sent' : 'message-received';
+                
+                html += `
+                    <div class="message-bubble ${messageClass} fade-in">
+                        ${!isOwner ? `
+                        <div class="message-sender">
+                            <div class="sender-avatar-small">${escapeHtml(pesan.userName.charAt(0).toUpperCase())}</div>
+                            <div>
+                                <span class="sender-name-small">${escapeHtml(pesan.userName)}</span>
+                                <span class="sender-id-small"> (ID: ${pesan.userId})</span>
+                            </div>
+                        </div>
+                        ` : ''}
+                        <div class="message-text">${escapeHtml(pesan.pesan)}</div>
+                        <div class="message-time">${pesan.waktu}</div>
+                        ${isOwner ? `<div><button class="delete-btn-message" onclick="hapusPesan(${pesan.id})">🗑️ Hapus</button></div>` : ''}
+                    </div>
+                `;
+            }
+            
+            const totalSpan = document.getElementById('totalPesan');
+            if (totalSpan) totalSpan.textContent = semuaPesan.length;
+            
+            container.innerHTML = html;
+            
+            // Scroll to bottom only if user was already at bottom
+            if (messagesList && wasAtBottom) {
+                messagesList.scrollTop = messagesList.scrollHeight;
+            }
+        }
         
         // ============ FUNGSI VALIDASI ============
         function getUsernameError(username) {
@@ -835,6 +993,7 @@
         
         function logout() {
             if (confirm('Yakin ingin logout?')) {
+                stopAutoRefresh();
                 currentUser = null;
                 localStorage.removeItem('currentUser');
                 tampilkanLogin();
@@ -888,7 +1047,6 @@
                     })
                 };
                 
-                // Tambahkan ke ARRAY (bukan unshift - biar pesan baru di bawah)
                 semuaData.notes.push(pesanBaru);
                 const berhasil = await simpanSemuaData(semuaData);
                 
@@ -896,7 +1054,6 @@
                     pesanInput.value = '';
                     pesanInput.style.height = 'auto';
                     await tampilkanSemuaPesan();
-                    // Scroll ke BAWAH (pesan terbaru)
                     const messagesList = document.querySelector('.messages-list');
                     if (messagesList) {
                         messagesList.scrollTop = messagesList.scrollHeight;
@@ -923,51 +1080,7 @@
             try {
                 const semuaData = await ambilSemuaData();
                 const semuaPesan = semuaData.notes || [];
-                
-                if (semuaPesan.length === 0) {
-                    container.innerHTML = `
-                        <div class="empty-state">
-                            <div class="emoji">💬</div>
-                            <p>Belum ada pesan. Kirim pesan pertama Anda!</p>
-                        </div>
-                    `;
-                    return;
-                }
-                
-                let html = '';
-                // Urutkan dari yang lama ke baru (biar pesan baru di bawah)
-                for (let pesan of semuaPesan) {
-                    const isOwner = currentUser && pesan.userId === currentUser.id;
-                    const messageClass = isOwner ? 'message-sent' : 'message-received';
-                    
-                    html += `
-                        <div class="message-bubble ${messageClass} fade-in">
-                            ${!isOwner ? `
-                            <div class="message-sender">
-                                <div class="sender-avatar-small">${escapeHtml(pesan.userName.charAt(0).toUpperCase())}</div>
-                                <div>
-                                    <span class="sender-name-small">${escapeHtml(pesan.userName)}</span>
-                                    <span class="sender-id-small"> (ID: ${pesan.userId})</span>
-                                </div>
-                            </div>
-                            ` : ''}
-                            <div class="message-text">${escapeHtml(pesan.pesan)}</div>
-                            <div class="message-time">${pesan.waktu}</div>
-                            ${isOwner ? `<div><button class="delete-btn-message" onclick="hapusPesan(${pesan.id})">🗑️ Hapus</button></div>` : ''}
-                        </div>
-                    `;
-                }
-                
-                const totalSpan = document.getElementById('totalPesan');
-                if (totalSpan) totalSpan.textContent = semuaPesan.length;
-                
-                container.innerHTML = html;
-                
-                // Scroll ke BAWAH (pesan terbaru)
-                const messagesList = document.querySelector('.messages-list');
-                if (messagesList) {
-                    messagesList.scrollTop = messagesList.scrollHeight;
-                }
+                updateMessagesDisplay(semuaPesan);
             } catch(error) {
                 container.innerHTML = '<div class="alert alert-error">Gagal memuat pesan!</div>';
             } finally {
@@ -995,6 +1108,7 @@
         
         // ============ FUNGSI TAMPILAN ============
         function tampilkanLogin() {
+            stopAutoRefresh();
             const app = document.getElementById('app');
             app.innerHTML = `
                 <div class="login-card fade-in">
@@ -1032,7 +1146,6 @@
                 </div>
             `;
             
-            // Set dark mode button di header belum ada, jadi load dark mode setelah render
             loadDarkMode();
         }
         
@@ -1042,6 +1155,7 @@
                 <div class="wa-header">
                     <h1>💬 Papan Pesan</h1>
                     <div class="header-actions">
+                        <div class="auto-refresh-indicator" id="autoRefreshIndicator" onclick="toggleAutoRefresh()">🔄 Auto 5s</div>
                         <button class="dark-mode-header" id="darkModeHeader" onclick="toggleDarkMode()">🌙</button>
                         <button class="btn-refresh-header" onclick="tampilkanSemuaPesan()">🔄</button>
                     </div>
@@ -1085,6 +1199,7 @@
             }
             
             tampilkanSemuaPesan();
+            startAutoRefresh();
             
             // Auto resize textarea
             const textarea = document.getElementById('pesan');
